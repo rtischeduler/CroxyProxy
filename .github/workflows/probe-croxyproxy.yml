@@ -23,6 +23,7 @@ jobs:
         run: |
           rm -rf Probe
           node .github/scripts/probe.mjs Probe "$TARGET"
+          node .github/scripts/apiprobe.mjs Probe https://www.raccoongame.com/
       - name: commit results
         run: |
           git config user.name github-actions
