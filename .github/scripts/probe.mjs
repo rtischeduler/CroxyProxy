@@ -50,6 +50,16 @@ try {
       const loc = new URL(hop.r.headers.get("location"), hop.r.url || "https://www.croxyproxy.com/").href;
       hop = await go("hop" + server.id + "-" + i, loc);
     }
+    const base = new URL(hop.r.url || server.url).origin;
+    const js = (hop.body.match(/location\.href\s*=\s*"([^"]+)"/) || [])[1];
+    if (js) {
+      const launch = await go("launch" + server.id, new URL(js.replace(/\\\//g, "/"), base).href, { headers: { Referer: base + "/" } });
+      writeFileSync(join(out, "launch" + server.id + "-markers.txt"), [...launch.body.matchAll(/location\.[a-z]+\s*=\s*[^;]{0,200}|__cpo[^"'\s<]{0,120}|serviceWorker[^;]{0,160}|Example Domain/g)].map((m) => m[0]).join("\n"));
+    }
+    const t = new URL(target);
+    const cpo = Buffer.from(t.origin).toString("base64").replace(/=+$/, "");
+    const direct = await go("direct" + server.id, base + t.pathname + (t.search ? t.search + "&" : "?") + "__cpo=" + cpo, { headers: { Referer: base + "/" } });
+    writeFileSync(join(out, "direct" + server.id + "-markers.txt"), (direct.body.includes("Example Domain") ? "HAS TARGET CONTENT\n" : "no target content\n") + direct.body.slice(0, 600));
   }
 } catch (e) {
   log.push({ error: String(e?.stack || e) });
