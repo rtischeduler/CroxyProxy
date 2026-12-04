@@ -1,0 +1,97 @@
+[
+  {
+    "label": "home",
+    "url": "https://www.croxyproxy.com/",
+    "method": "GET",
+    "sent": "",
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://www.croxyproxy.com",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cache-control": "no-store, no-cache, max-age=0",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a64ea67e9b27414f-LAX",
+      "connection": "keep-alive",
+      "content-encoding": "br",
+      "content-security-policy": "default-src https: data: 'unsafe-eval' 'unsafe-inline'; object-src https:; frame-src http: https: data:; upgrade-insecure-requests",
+      "content-type": "text/html; charset=UTF-8",
+      "date": "Fri, 04 Dec 2026 23:39:26 GMT",
+      "last-modified": "Friday, 04-Dec-2026 23:34:25 UTC",
+      "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+      "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=W8LFjWi%2B%2BVcJGz8OtG9NBXTjzqlvSg%2FVMDtOYx2TE2M1j9mhPkj%2F237z37BnFDUCrfuK4JbEYwnhaUZsjF2FXQJLnUh2HtyX%2FDtLq6dfmh1B0Ez9hKaXMIiaDsD%2FlqfE7xrVdKA%3D\"}]}",
+      "server": "cloudflare",
+      "server-timing": "cfCacheStatus;desc=\"DYNAMIC\", cfEdge;dur=29,cfOrigin;dur=186",
+      "set-cookie": "fp_sig=eZfXJQOp02n6p4b8VozK2Q; Path=/; Secure; Expires=Friday, 04-Dec-2026 23:40:25 UTC",
+      "strict-transport-security": "max-age=0, max-age=15768000; includeSubDomains",
+      "transfer-encoding": "chunked",
+      "vary": "Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-xss-protection": "1"
+    },
+    "file": "1-home.html",
+    "cookies": {
+      "fp_ts": "1796427625",
+      "fp_sig": "eZfXJQOp02n6p4b8VozK2Q"
+    }
+  },
+  {
+    "label": "servers",
+    "url": "https://www.croxyproxy.com/servers",
+    "method": "POST",
+    "sent": "url=https%3A%2F%2Fexample.com%2F&csrf=RXFOUlV0ZjFxdHg5L1VGd1ZrazRKUmxldmpjdGNpSUhXTmg0R2c4K1l6c2Q1Z3lXRHc4V3pLY3RZUnR5bUFSYm9waWdWTm5wQjN6UmNKSmhDYkpUKzdsQjlHWlZqT3dKV1FZN0VwZmxnRlk9",
+    "status": 200,
+    "headers": {
+      "access-control-allow-origin": "https://www.croxyproxy.com",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a64ea6809d56414f-LAX",
+      "connection": "keep-alive",
+      "content-encoding": "br",
+      "content-security-policy": "default-src https: data: 'unsafe-eval' 'unsafe-inline'; object-src https:; frame-src http: https: data:; upgrade-insecure-requests",
+      "content-type": "text/html; charset=UTF-8",
+      "date": "Fri, 04 Dec 2026 23:39:26 GMT",
+      "last-modified": "Friday, 04-Dec-2026 23:34:26 UTC",
+      "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+      "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=7v%2Fz28S0GtNrJWS5PdYgTidkR9qTOvnDGxnkkEoAZlP304reB4sKHy4gTww%2F843v6Eml8rzZOI%2FKpluXP0HaY2WwXKG8cqWGYcUxC%2FvV4ZMdceKow5VYtdX3eGm8Q2ZWnf5SM%2FI%3D\"}]}",
+      "server": "cloudflare",
+      "server-timing": "cfCacheStatus;desc=\"DYNAMIC\", cfEdge;dur=16,cfOrigin;dur=184",
+      "set-cookie": "fp_sig=hg9rfVD6N1SyM0VDOCWdLA; Path=/; Secure; Expires=Friday, 04-Dec-2026 23:40:26 UTC",
+      "strict-transport-security": "max-age=0, max-age=15768000; includeSubDomains",
+      "transfer-encoding": "chunked",
+      "vary": "Accept-Encoding",
+      "x-content-type-options": "nosniff",
+      "x-xss-protection": "1"
+    },
+    "file": "2-servers.html",
+    "cookies": {
+      "fp_ts": "1796427626",
+      "fp_sig": "hg9rfVD6N1SyM0VDOCWdLA"
+    }
+  },
+  {
+    "label": "requests",
+    "url": "https://www.croxyproxy.com/requests?fso=",
+    "method": "POST",
+    "sent": "url=https%3A%2F%2Fexample.com%2F&proxyServerId=&csrf=RXFOUlV0ZjFxdHg5L1VGd1ZrazRKUmxldmpjdGNpSUhXTmg0R2c4K1l6c2Q1Z3lXRHc4V3pLY3RZUnR5bUFSYm9waWdWTm5wQjN6UmNKSmhDYkpUKzdsQjlHWlZqT3dKV1FZN0VwZmxnRlk9&demo=0&frontOrigin=https%3A%2F%2Fwww.croxyproxy.com",
+    "status": 500,
+    "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a64ea6823f11414f-LAX",
+      "connection": "keep-alive",
+      "content-type": "text/html; charset=UTF-8",
+      "date": "Fri, 04 Dec 2026 23:39:26 GMT",
+      "nel": "{\"report_to\":\"cf-nel\",\"success_fraction\":0.0,\"max_age\":604800}",
+      "report-to": "{\"group\":\"cf-nel\",\"max_age\":604800,\"endpoints\":[{\"url\":\"https://a.nel.cloudflare.com/report/v4?s=wPvT6Xb4MFhxV8mZwIX5SvNBIc3YUeQyQqAyrnKfga7Z1Bvi2lbks5uxivaQF905TJHqmj1hyN6ccR8MvYuDCmAxLaGDvMBe2u4WdryuFILudWdzsVdrmkON165pQ44lxpX9%2FxI%3D\"}]}",
+      "server": "cloudflare",
+      "server-timing": "cfCacheStatus;desc=\"DYNAMIC\", cfEdge;dur=41,cfOrigin;dur=180",
+      "strict-transport-security": "max-age=15768000; includeSubDomains",
+      "transfer-encoding": "chunked"
+    },
+    "file": "3-requests.html",
+    "cookies": {
+      "fp_ts": "1796427626",
+      "fp_sig": "hg9rfVD6N1SyM0VDOCWdLA"
+    }
+  }
+]
