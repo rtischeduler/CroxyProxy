@@ -38,18 +38,18 @@ try {
     const loc = new URL(page.r.headers.get("location"), page.r.url || "https://www.croxyproxy.com/").href;
     page = await go("follow" + i, loc);
   }
-  const csrf2 = (page.body.match(/name="csrf"[^>]*value="([^"]+)"/) || [])[1] || csrf;
-  const data = [...page.body.matchAll(/data-[a-z-]+="[^"]{20,}"/g)].map((m) => m[0]);
-  writeFileSync(join(out, "data-attrs.txt"), data.join("\n") + "\n");
-  for (const m of data) {
-    const v = m.split('="')[1].slice(0, -1);
-    try { writeFileSync(join(out, "decoded-" + m.split("=")[0] + ".txt"), Buffer.from(v, "base64").toString("utf8")); } catch {}
-  }
-  const req = await go("requests", "https://www.croxyproxy.com/requests?fso=", { method: "POST", headers: { ...post, Origin: "https://www.croxyproxy.com", Referer: "https://www.croxyproxy.com/servers" }, body: form({ url: target, proxyServerId: "", csrf: csrf2, demo: "0", frontOrigin: "https://www.croxyproxy.com" }) });
-  let hop = req;
-  for (let i = 0; i < 4 && hop.r.status >= 300 && hop.r.status < 400; i++) {
-    const loc = new URL(hop.r.headers.get("location"), "https://www.croxyproxy.com/").href;
-    hop = await go("hop" + i, loc);
+  const attr = (name) => { const m = page.body.match(new RegExp(name + '="([^"]*)"')); if (!m) return ""; const v = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, "&"); try { return JSON.parse(v); } catch { return v; } };
+  const csrf2 = attr("data-csrf") || csrf;
+  const fo = attr("data-fo") || "https://www.croxyproxy.com";
+  const servers = (attr("data-ss") || []).map((s) => { try { return JSON.parse(Buffer.from(Buffer.from(s, "base64").toString(), "hex").toString()); } catch { return null; } }).filter(Boolean);
+  writeFileSync(join(out, "servers.json"), JSON.stringify(servers, null, 1));
+  for (const server of servers.slice(0, 3)) {
+    const req = await go("requests-" + server.id, "https://www.croxyproxy.com/requests?fso=", { method: "POST", headers: { ...post, Origin: "https://www.croxyproxy.com", Referer: "https://www.croxyproxy.com/servers" }, body: form({ url: target, proxyServerId: String(server.id), csrf: csrf2, demo: "0", frontOrigin: fo }) });
+    let hop = req;
+    for (let i = 0; i < 5 && hop.r.status >= 300 && hop.r.status < 400; i++) {
+      const loc = new URL(hop.r.headers.get("location"), hop.r.url || "https://www.croxyproxy.com/").href;
+      hop = await go("hop" + server.id + "-" + i, loc);
+    }
   }
 } catch (e) {
   log.push({ error: String(e?.stack || e) });
