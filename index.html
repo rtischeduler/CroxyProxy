@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>CroxyProxy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #000;
+  --panel: #0a0a0a;
+  --panel2: #141414;
+  --line: rgba(255,255,255,.14);
+  --text: #fff;
+  --dim: rgba(255,255,255,.55);
+  --good: #4ade80;
+  --bad: #f87171;
+}
+* { box-sizing: border-box; border-radius: 0; font-family: "Comfortaa", sans-serif; font-weight: 700; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100dvh; color: var(--text); background-color: var(--bg); background-image: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(255,255,255,.07), transparent 70%), linear-gradient(to right, rgba(255,255,255,.13) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.13) 1px, transparent 1px); background-size: 100% 100%, 44px 44px, 44px 44px; background-attachment: fixed; }
+main { max-width: 1100px; margin: 0 auto; padding: 28px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+h1 { margin: 0; font-size: 26px; letter-spacing: .5px; }
+.sub { color: var(--dim); font-size: 13px; margin-top: 4px; }
+form { display: flex; gap: 8px; }
+input[type=text] { flex: 1; min-width: 0; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); color: var(--text); font-size: 15px; outline: none; }
+input[type=text]:focus { border-color: #fff; }
+button { padding: 10px 16px; background: var(--panel2); border: 1px solid var(--line); color: var(--text); font-size: 14px; cursor: pointer; transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+button:hover:not(:disabled) { background: #fff; color: #000; border-color: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: #fff; color: #000; border-color: #fff; }
+button.primary:hover:not(:disabled) { background: #000; color: #fff; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: var(--dim); }
+.bar .grow { flex: 1; }
+#status.err { color: var(--bad); }
+.panel { background: var(--panel); border: 1px solid var(--line); }
+.meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+.meta div { background: var(--panel); padding: 10px 12px; font-size: 13px; overflow-wrap: anywhere; }
+.meta span { display: block; color: var(--dim); font-size: 11px; margin-bottom: 4px; text-transform: uppercase; letter-spacing: .6px; }
+.tabs { display: flex; border-bottom: 1px solid var(--line); }
+.tabs button { border: 0; border-right: 1px solid var(--line); background: transparent; }
+.tabs button.on { background: #fff; color: #000; }
+.tabs .grow { flex: 1; }
+.view { display: none; }
+.view.on { display: block; }
+#preview { width: 100%; height: 62vh; border: 0; background: #fff; display: block; }
+pre { margin: 0; padding: 12px; max-height: 62vh; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 400; }
+#result { display: none; }
+#result.show { display: block; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+th { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .6px; }
+td.ok { color: var(--good); }
+td.no { color: var(--bad); }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--panel2); }
+.spin { width: 12px; height: 12px; border: 2px solid var(--line); border-top-color: #fff; animation: s .8s linear infinite; display: none; }
+.spin.on { display: inline-block; }
+@keyframes s { to { transform: rotate(360deg); } }
+@media (max-width: 560px) { form { flex-wrap: wrap; } form button { flex: 1; } .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>CroxyProxy</h1>
+    <div class="sub">Every request goes out from a different CroxyProxy data center IP.</div>
+  </div>
+  <form id="go">
+    <input id="url" type="text" placeholder="https://example.com" autocomplete="off" spellcheck="false" autofocus>
+    <button class="primary" id="fetch" type="submit">Fetch</button>
+  </form>
+  <div class="bar">
+    <div class="spin" id="spin"></div>
+    <div id="status">Starting…</div>
+    <div class="grow"></div>
+    <div id="pool"></div>
+    <button id="switch" type="button">Switch proxy</button>
+    <button id="reset" type="button">New session</button>
+  </div>
+  <div class="panel" id="result">
+    <div class="meta">
+      <div><span>Server</span><b id="m-server"></b></div>
+      <div><span>Data center IP</span><b id="m-ip"></b></div>
+      <div><span>Status</span><b id="m-status"></b></div>
+      <div><span>Type</span><b id="m-type"></b></div>
+      <div><span>Size</span><b id="m-size"></b></div>
+      <div><span>Time</span><b id="m-time"></b></div>
+    </div>
+    <div class="tabs">
+      <button type="button" data-tab="preview" class="on">Preview</button>
+      <button type="button" data-tab="source">Source</button>
+      <button type="button" data-tab="headers">Headers</button>
+      <div class="grow"></div>
+      <button type="button" id="copy">Copy source</button>
+    </div>
+    <div class="view on" data-view="preview"><iframe id="preview" sandbox="" referrerpolicy="no-referrer" title="Preview"></iframe></div>
+    <div class="view" data-view="source"><pre id="source"></pre></div>
+    <div class="view" data-view="headers"><pre id="headers"></pre></div>
+  </div>
+  <div class="panel">
+    <table>
+      <thead><tr><th>Time</th><th>Server</th><th>IP</th><th>Status</th><th class="hide-sm">Url</th></tr></thead>
+      <tbody id="log"></tbody>
+    </table>
+  </div>
+</main>
+<script type="module">
+const BAD_KEY = "CP_BAD";
+const BAD_TTL_MS = 6 * 3600000;
+
+function createBadList({ storage, now = () => Date.now(), ttl = BAD_TTL_MS, key = (entry) => String(entry) } = {}) {
+  const box = () => {
+    try { return storage || globalThis.localStorage || null; } catch { return null; }
+  };
+  const read = () => {
+    const s = box();
+    if (!s) return {};
+    try {
+      const v = JSON.parse(s.getItem(BAD_KEY));
+      return v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    } catch { return {}; }
+  };
+  const live = () => {
+    const t = now(), out = {};
+    for (const [k, ts] of Object.entries(read())) if (typeof ts === "number" && t - ts < ttl) out[k] = ts;
+    return out;
+  };
+  return {
+    has: (entry) => Object.hasOwn(live(), key(entry)),
+    add(entry) {
+      const s = box();
+      if (!s) return;
+      const v = live();
+      v[key(entry)] = now();
+      try { s.setItem(BAD_KEY, JSON.stringify(v)); } catch {}
+    },
+    clear() {
+      const s = box();
+      try { if (s) s.removeItem(BAD_KEY); } catch {}
+    },
+  };
+}
+
+const KSTUFF = "lotsacookie/kstuff";
+const STORAGE = "TongSherbet/storage";
+const LIST_PATH = "Assets/json/wss.json";
+const jsd = (repo) => [
+  `https://cdn.jsdelivr.net/gh/${repo}@main/`,
+  `https://fastly.jsdelivr.net/gh/${repo}@main/`,
+  `https://gcore.jsdelivr.net/gh/${repo}@main/`,
+];
+const KSTUFF_MIRRORS = [...jsd(KSTUFF), `https://raw.githubusercontent.com/${KSTUFF}/main/`, `https://cdn.statically.io/gh/${KSTUFF}/main/`];
+const STORAGE_MIRRORS = [...jsd(STORAGE), `https://raw.githubusercontent.com/${STORAGE}/main/`];
+const BUILTIN = [
+  "cdn.northstreetumc.org", "cdn.vipersfutbol.com", "cdn.pcesc.org", "cdn.kcchallengevbc.com",
+  "cdn.slcbmooc.org", "cdn.topstargym.net", "cdn.goaplytexas.org", "cdn.clearfieldswimming.com",
+  "wss://athollcottage.com/connection/", "wss://api.personalloanonline.net/ws/",
+  "wss://kristenblackburnvolleyballcamps.com/socket/", "wss://southpadreislandkiteboarding.com/socket/",
+];
+const FALLBACK = "wss://api.personalloanonline.net/ws/";
+
+const HOST_RE = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/i;
+const WSS_RE = /^wss:\/\/[a-z0-9.-]+(:\d{1,5})?(\/[\w\-./]*)?$/i;
+const isBackup = (e) => e.includes("://");
+const toWss = (e) => {
+  e = String(e || "").trim();
+  if (!e) return null;
+  const u = isBackup(e) ? e : `wss://${e}/`;
+  return u.endsWith("/") ? u : u + "/";
+};
+const bad = createBadList({ key: toWss });
+function decodeLoaderList(src, hostRe, wssRe, max, depth = 0) {
+  if (depth > 3 || typeof src !== "string") return [];
+  let code = null;
+  try {
+    const stub = new Proxy({}, { get: () => (a) => { if (code === null && typeof a === "string") code = a; } });
+    new Function("globalThis", src)(stub);
+  } catch {}
+  if (!code) return [];
+  const arrays = code.match(/\[(?:\s*"[^"\\]{3,120}"\s*,?)+\s*\]/g) || [];
+  for (const arr of arrays) {
+    let vals;
+    try { vals = JSON.parse(arr.replace(/,\s*\]$/, "]")); } catch { continue; }
+    const out = [];
+    for (const v of vals) {
+      const value = String(v).trim();
+      if ((hostRe.test(value) || wssRe.test(value)) && !out.includes(value)) out.push(value);
+      if (out.length >= max) break;
+    }
+    if (out.length >= 3 && out.length >= vals.length * 0.6) return out;
+  }
+  return decodeLoaderList(code, hostRe, wssRe, max, depth + 1);
+}
+function parseServerList(src, decode = (s) => decodeLoaderList(s, HOST_RE, WSS_RE, 32)) {
+  if (typeof src !== "string") return [];
+  const text = src.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  const block = text.match(/serverList\s*=\s*\[([\s\S]*?)\]\s*[;,]/);
+  if (!block) return decode(src);
+  const item = /(["'])((?:\\.|(?!\1)[^\\])*)\1(\s*\.split\(\s*(?:""|'')\s*\)\s*\.reverse\(\)\s*\.join\(\s*(?:""|'')\s*\))?/g;
+  const out = [];
+  let m;
+  while ((m = item.exec(block[1]))) {
+    const value = (m[3] ? [...m[2]].reverse().join("") : m[2]).trim();
+    if ((HOST_RE.test(value) || WSS_RE.test(value)) && !out.includes(value)) out.push(value);
+    if (out.length >= 32) break;
+  }
+  return out;
+}
+function decodeInSandbox(src, ms = 4000) {
+  return new Promise((resolve) => {
+    const f = document.createElement("iframe");
+    f.sandbox = "allow-scripts";
+    f.style.display = "none";
+    const done = (v) => { clearTimeout(t); removeEventListener("message", on); f.remove(); resolve(v); };
+    const t = setTimeout(() => done([]), ms);
+    const on = (e) => { if (e.source === f.contentWindow && e.data && e.data.wbDecoded) done(e.data.list || []); };
+    addEventListener("message", on);
+    f.srcdoc = `<script>const decode=${decodeLoaderList.toString()};` +
+      `addEventListener("message",e=>{let l=[];try{l=decode(e.data.src,new RegExp(e.data.h,"i"),new RegExp(e.data.w,"i"),32)}catch{}` +
+      `parent.postMessage({wbDecoded:1,list:l},"*")});parent.postMessage({wbReady:1},"*")<\/script>`;
+    const ready = (e) => {
+      if (e.source !== f.contentWindow || !e.data || !e.data.wbReady) return;
+      removeEventListener("message", ready);
+      f.contentWindow.postMessage({ src, h: HOST_RE.source, w: WSS_RE.source }, "*");
+    };
+    addEventListener("message", ready);
+    document.body.append(f);
+  });
+}
+const parseInBrowser = async (src) => parseServerList(src, (s) => decodeInSandbox(s));
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+async function fetchWith(url, type, ms = 4000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try {
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store", signal: c.signal });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    return await r[type]();
+  } finally { clearTimeout(t); }
+}
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const b64ToText = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.trim()), (c) => c.charCodeAt(0)));
+function parseWispList(json) {
+  const b64 = Array.isArray(json) ? json.find((v) => typeof v === "string" && v.trim()) : json;
+  if (typeof b64 !== "string") return [];
+  let data;
+  try { data = JSON.parse(b64ToText(b64)); } catch { return []; }
+  const out = [];
+  (function walk(v) {
+    if (typeof v === "string" && /^wss:\/\//i.test(v.trim())) out.push(v.trim());
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  })(data);
+  return [...new Set(out)];
+}
+async function fetchWispList(mirrors = KSTUFF_MIRRORS) {
+  try { return parseWispList(await Promise.any(mirrors.map((m) => fetchWith(m + LIST_PATH, "json", 5000)))); }
+  catch { return []; }
+}
+async function syncStorageList(mirrors = STORAGE_MIRRORS) {
+  const cached = store.get("WB_SYNC");
+  const cachedList = cached && Array.isArray(cached.list) ? cached.list.filter((u) => HOST_RE.test(u) || WSS_RE.test(u)) : [];
+  if (cachedList.length && Date.now() - (cached.ts || 0) < 3600000) return cachedList;
+  const failed = store.get("WB_SYNCF");
+  if (failed && Date.now() - (failed.ts || 0) < 600000) return cachedList;
+  for (const m of mirrors) {
+    try {
+      const list = await parseInBrowser(await fetchWith(m + "loader.js", "text", 3500));
+      if (!list.length) throw new Error("no servers in loader.js");
+      store.set("WB_SYNC", { ts: Date.now(), list });
+      return list;
+    } catch (e) { console.warn("[wisp] storage sync failed:", m, e && e.message || e); }
+  }
+  store.set("WB_SYNCF", { ts: Date.now() });
+  return cachedList;
+}
+function probeWisp(entry, timeoutMs = 3000) {
+  return new Promise((resolve) => {
+    let ws;
+    try { ws = new WebSocket(toWss(entry)); } catch { return resolve(null); }
+    ws.binaryType = "arraybuffer";
+    let connected = false, sentAt = 0;
+    const streamId = (Math.floor(Math.random() * 0xFFFFFFFE) + 1) >>> 0;
+    const finish = (ping) => { clearTimeout(timer); ws.onmessage = ws.onerror = ws.onclose = null; try { ws.close(); } catch {} resolve(ping); };
+    const timer = setTimeout(() => finish(null), timeoutMs);
+    ws.onmessage = (e) => {
+      if (!(e.data instanceof ArrayBuffer) || e.data.byteLength < 5) return;
+      const v = new DataView(e.data), type = v.getUint8(0), stream = v.getUint32(1, true);
+      if (!connected) {
+        if (type === 5 && stream === 0) ws.send(new Uint8Array([5, 0, 0, 0, 0, 2, 1]));
+        else if (type === 3 && stream === 0) {
+          connected = true;
+          const host = new TextEncoder().encode("127.0.0.1");
+          const buf = new ArrayBuffer(8 + host.length), dv = new DataView(buf);
+          dv.setUint8(0, 1); dv.setUint32(1, streamId, true); dv.setUint8(5, 1); dv.setUint16(6, 69, true);
+          new Uint8Array(buf).set(host, 8);
+          sentAt = performance.now();
+          ws.send(buf);
+        }
+        return;
+      }
+      if (stream === streamId) finish(Math.round(performance.now() - sentAt));
+    };
+    ws.onerror = ws.onclose = () => finish(null);
+  });
+}
+
+async function firstAlive(entries, say, label, waveSize = 6) {
+  const alive = [];
+  for (let i = 0; i < entries.length && !alive.length; i += waveSize) {
+    const wave = entries.slice(i, i + waveSize);
+    say(`${label} (${Math.min(i + waveSize, entries.length)}/${entries.length})…`);
+    const pings = await Promise.all(wave.map((e) => probeWisp(e)));
+    wave.forEach((e, j) => { if (pings[j] !== null) alive.push({ entry: e, ping: pings[j] }); });
+  }
+  return alive.sort((a, b) => a.ping - b.ping)[0] || null;
+}
+function provisionalWisp(network) {
+  const last = store.get("WB_LAST");
+  const url = toWss(last && last.entry && !bad.has(last.entry) ? last.entry : FALLBACK);
+  network.set_websocket(url);
+  return url;
+}
+async function pickWisp(network, say = () => {}, opts = {}) {
+  const budgetMs = opts.budgetMs || 15000;
+  const excluded = new Set((opts.exclude || []).map(toWss));
+  const allowed = (entry) => !excluded.has(toWss(entry));
+  const prefer = (list) => {
+    const ok = list.filter(allowed);
+    return [...ok.filter((e) => !bad.has(e)), ...ok.filter((e) => bad.has(e))];
+  };
+  const apply = (entry) => {
+    const url = toWss(entry);
+    network.set_websocket(url);
+    try { network.set_wisp_pool([url]); } catch {}
+    store.set("WB_LAST", { entry, ts: Date.now() });
+    return url;
+  };
+  const search = async () => {
+    const last = store.get("WB_LAST");
+    if (last && last.entry && allowed(last.entry) && !bad.has(last.entry) && Date.now() - last.ts < 600000 && (await probeWisp(last.entry)) !== null) return apply(last.entry);
+
+    say("Syncing wisp list…");
+    const synced = await syncStorageList(opts.storageBases ? [...opts.storageBases, ...STORAGE_MIRRORS.filter((m) => !opts.storageBases.includes(m))] : STORAGE_MIRRORS);
+    const all = prefer([...new Set([...synced, ...BUILTIN])]);
+    const primary = all.filter((e) => !isBackup(e));
+    const hit = await firstAlive(primary, say, "Testing wisp servers");
+    if (hit) return apply(hit.entry);
+
+    say("Trying backup wisps…");
+    const remote = await fetchWispList(opts.kstuffBases ? [...opts.kstuffBases, ...KSTUFF_MIRRORS.filter((m) => !opts.kstuffBases.includes(m))] : KSTUFF_MIRRORS);
+    const backups = prefer([...new Set([...all.filter(isBackup), FALLBACK, ...shuffle(remote.filter((u) => !all.includes(u))).slice(0, 16)])]);
+    const bhit = await firstAlive(backups, say, "Testing backup wisps");
+    if (bhit) return apply(bhit.entry);
+    return null;
+  };
+  const timeout = new Promise((r) => setTimeout(() => r(null), budgetMs));
+  try {
+    const url = await Promise.race([search(), timeout]);
+    if (url) return url;
+  } catch (e) { console.warn("[wisp] pick failed", e); }
+  console.warn("[wisp] no wisp validated, using fallback");
+  return apply([FALLBACK, ...BUILTIN.filter(isBackup)].find(allowed) || FALLBACK);
+}
+
+const DIST = "dist/sandstone.mjs";
+const BASES = [
+  "https://cdn.jsdelivr.net/gh/lotsacookie/Singuloxy@main/",
+  "https://fastly.jsdelivr.net/gh/lotsacookie/Singuloxy@main/",
+];
+
+const withTimeout = (p, ms, label) => { let t; return Promise.race([p, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label + " timed out")), ms); })]).finally(() => clearTimeout(t)); };
+
+async function loadSandstone(log) {
+  try { return await Promise.any(BASES.map((b) => withTimeout(import(b + DIST), 12000, "proxy script"))); }
+  catch { log("[proxy] CDN import failed, trying GitHub raw"); }
+  const r = await withTimeout(fetch("https://raw.githubusercontent.com/lotsacookie/Singuloxy/main/" + DIST), 12000, "GitHub raw");
+  const code = await r.text();
+  return import(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+}
+
+let ready = null, state = null, rotating = null;
+async function verifyWisp(libcurl) {
+  const t0 = performance.now();
+  const r = await withTimeout(libcurl.fetch("https://cdn.croxyproxy.com/favicon.png", { method: "GET", redirect: "manual" }), 10000, "proxy check");
+  await withTimeout(r.text(), 8000, "proxy check");
+  return Math.round(performance.now() - t0);
+}
+async function connectWisp(st, say, log) {
+  for (let i = 0; i < 4; i++) {
+    const wisp = await pickWisp(st.network, say, { exclude: st.tried, budgetMs: 12000 });
+    say("Checking proxy…");
+    try { const ms = await verifyWisp(st.libcurl); log("[proxy] wisp", String(wisp), ms + "ms"); st.wisp = String(wisp); return; }
+    catch (e) { log("[proxy] wisp failed check", String(wisp), (e && e.message) || e); bad.add(wisp); st.tried.push(wisp); }
+  }
+  throw new Error("No working proxy found. Reload to try again.");
+}
+function getProxy({ log = () => {}, say = () => {} } = {}) {
+  return (ready ||= (async () => {
+    const t0 = Date.now(), say2 = (t) => say(t + " (" + Math.round((Date.now() - t0) / 1000) + "s)");
+    say2("Loading proxy…");
+    const sandstone = await loadSandstone(log);
+    provisionalWisp(sandstone.network);
+    for (let i = 0; i < 150 && !sandstone.libcurl.ready; i++) await new Promise((r) => setTimeout(r, 100));
+    if (!sandstone.libcurl.ready) throw new Error("libcurl did not load");
+    state = { libcurl: sandstone.libcurl, network: sandstone.network, wisp: "", tried: [] };
+    await connectWisp(state, say2, log);
+    return state;
+  })().catch((e) => { ready = null; throw e; }));
+}
+async function rotateProxy(log = () => {}, say = () => {}) {
+  if (!state) return getProxy({ log, say });
+  if (rotating) return rotating;
+  rotating = (async () => {
+    log("[proxy] switching wisp");
+    if (state.wisp) { bad.add(state.wisp); state.tried.push(state.wisp); }
+    if (state.tried.length > 6) state.tried.length = 0;
+    await connectWisp(state, say, log);
+    return state;
+  })().finally(() => { rotating = null; });
+  return rotating;
+}
+window.__getProxy = getProxy;
+window.__rotateProxy = rotateProxy;
+
+const FRONT = "https://www.croxyproxy.com";
+const SESSION_TTL = 10 * 60000;
+const FORM_TYPE = "application/x-www-form-urlencoded";
+const ACCEPT = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8";
+const $ = (id) => document.getElementById(id);
+const log = (...a) => console.log(...a);
+const say = (t, err = false) => { $("status").textContent = t; $("status").classList.toggle("err", err); };
+const busy = (on) => { $("spin").classList.toggle("on", on); $("fetch").disabled = on; };
+
+const jars = new Map();
+const splitSetCookie = (headers) => {
+  if (typeof headers.getSetCookie === "function") {
+    const list = headers.getSetCookie();
+    if (list.length) return list;
+  }
+  const raw = headers.get("set-cookie");
+  return raw ? raw.split(/,(?=\s*[A-Za-z0-9_.\-]+=)/) : [];
+};
+function absorb(host, headers) {
+  if (!jars.has(host)) jars.set(host, new Map());
+  const jar = jars.get(host);
+  for (const line of splitSetCookie(headers)) {
+    const pair = line.split(";")[0];
+    const eq = pair.indexOf("=");
+    if (eq < 1) continue;
+    const name = pair.slice(0, eq).trim(), value = pair.slice(eq + 1).trim();
+    if (value === "" || /max-age=0|expires=thu, 01 jan 1970/i.test(line)) jar.delete(name);
+    else jar.set(name, value);
+  }
+}
+const cookieFor = (host) => [...(jars.get(host) || new Map())].map(([k, v]) => `${k}=${v}`).join("; ");
+
+async function hit(url, init = {}, retried = false) {
+  const st = await getProxy({ log, say });
+  const host = new URL(url).host;
+  const headers = { "User-Agent": navigator.userAgent, "Accept": ACCEPT, "Accept-Language": "en-US,en;q=0.9", ...(init.headers || {}) };
+  const c = cookieFor(host);
+  if (c) headers.Cookie = c;
+  try {
+    const r = await withTimeout(st.libcurl.fetch(url, { ...init, headers, redirect: "manual" }), 25000, "request");
+    absorb(host, r.headers);
+    return r;
+  } catch (e) {
+    if (retried) throw e;
+    log("[croxy] request failed, switching wisp", url, (e && e.message) || e);
+    say("Proxy hiccup, switching wisp…");
+    await rotateProxy(log, say);
+    return hit(url, init, true);
+  }
+}
+
+const unescapeAttr = (v) => v.replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+function attr(html, name) {
+  const m = html.match(new RegExp(name + '="([^"]*)"'));
+  if (!m) return "";
+  const v = unescapeAttr(m[1]);
+  try { return JSON.parse(v); } catch { return v; }
+}
+const hexToText = (h) => new TextDecoder().decode(Uint8Array.from(h.match(/../g) || [], (x) => parseInt(x, 16)));
+function decodeServers(list) {
+  const out = [];
+  for (const s of Array.isArray(list) ? list : []) {
+    try {
+      const v = JSON.parse(hexToText(atob(s)));
+      if (v && v.id && v.url) out.push({ id: v.id, name: v.name || String(v.id), url: v.url, ip: new URL(v.url).host });
+    } catch {}
+  }
+  return out;
+}
+
+let session = null, opening = null, order = [], lastId = null;
+const dead = new Set();
+
+async function openSession(seedUrl) {
+  jars.clear();
+  dead.clear();
+  order = [];
+  say("Opening CroxyProxy session…");
+  const home = await hit(FRONT + "/");
+  const homeHtml = await home.text();
+  const csrf = (homeHtml.match(/name="csrf"[^>]*value="([^"]+)"/) || [])[1];
+  if (!csrf) throw new Error("CroxyProxy home page had no csrf token (status " + home.status + ")");
+  say("Loading data center list…");
+  const srv = await hit(FRONT + "/servers", { method: "POST", headers: { "Content-Type": FORM_TYPE, Origin: FRONT, Referer: FRONT + "/" }, body: new URLSearchParams({ url: seedUrl, csrf }).toString() });
+  const srvHtml = await srv.text();
+  const servers = decodeServers(attr(srvHtml, "data-ss"));
+  if (!servers.length) throw new Error("No CroxyProxy servers found (status " + srv.status + ")");
+  session = { csrf: attr(srvHtml, "data-csrf") || csrf, fo: attr(srvHtml, "data-fo") || FRONT, servers, made: Date.now() };
+  log("[croxy] session", servers.length, "servers");
+  showPool();
+  return session;
+}
+async function ensureSession(seedUrl) {
+  if (session && Date.now() - session.made < SESSION_TTL) return session;
+  return (opening ||= openSession(seedUrl).finally(() => { opening = null; }));
+}
+const shuffle2 = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function nextServer() {
+  const live = session.servers.filter((s) => !dead.has(s.id));
+  if (!live.length) { dead.clear(); return nextServer(); }
+  if (!order.length) order = shuffle2(live.slice());
+  let s = order.shift();
+  while (s && (dead.has(s.id) || (s.id === lastId && live.length > 1))) {
+    if (s.id === lastId && !dead.has(s.id)) order.push(s);
+    s = order.shift();
+  }
+  if (!s) { order = []; return nextServer(); }
+  lastId = s.id;
+  return s;
+}
+function showPool() {
+  if (!session) { $("pool").textContent = ""; return; }
+  const live = session.servers.length - dead.size;
+  $("pool").textContent = live + " data center IPs";
+}
+
+function normalize(raw) {
+  let v = raw.trim();
+  if (!v) return null;
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = "https://" + v;
+  try {
+    const u = new URL(v);
+    if (!/^https?:$/.test(u.protocol)) return null;
+    u.hash = "";
+    return u.href;
+  } catch { return null; }
+}
+function proxiedUrl(entryOrigin, target) {
+  const t = new URL(target);
+  const cpo = btoa(t.origin).replace(/=+$/, "");
+  return entryOrigin + t.pathname + (t.search ? t.search + "&" : "?") + "__cpo=" + cpo;
+}
+
+async function throughServer(target, server) {
+  const r1 = await hit(FRONT + "/requests?fso=", {
+    method: "POST",
+    headers: { "Content-Type": FORM_TYPE, Origin: FRONT, Referer: FRONT + "/servers" },
+    body: new URLSearchParams({ url: target, proxyServerId: String(server.id), csrf: session.csrf, demo: "0", frontOrigin: session.fo }).toString(),
+  });
+  await r1.text().catch(() => "");
+  const loc = r1.headers.get("location");
+  if (r1.status < 300 || r1.status >= 400 || !loc) {
+    const err = new Error("CroxyProxy refused the request (status " + r1.status + ")");
+    err.session = true;
+    throw err;
+  }
+  const entry = new URL(loc, FRONT);
+  const r2 = await hit(entry.href, { headers: { Referer: FRONT + "/" } });
+  await r2.text().catch(() => "");
+  if (r2.status >= 400) throw new Error(server.name + " answered " + r2.status);
+  let url = proxiedUrl(entry.origin, target);
+  let r = await hit(url, { headers: { Referer: entry.origin + "/" } });
+  for (let i = 0; i < 6 && r.status >= 300 && r.status < 400 && r.headers.get("location"); i++) {
+    await r.text().catch(() => "");
+    url = new URL(r.headers.get("location"), url).href;
+    r = await hit(url, { headers: { Referer: entry.origin + "/" } });
+  }
+  const body = await r.text();
+  return { server, ip: entry.host, status: r.status, headers: r.headers, body, url };
+}
+
+async function fetchVia(target) {
+  let lastErr = null;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    await ensureSession(target);
+    const server = nextServer();
+    say("Fetching through " + server.name + " (" + server.ip + ")…");
+    try {
+      return await throughServer(target, server);
+    } catch (e) {
+      lastErr = e;
+      log("[croxy] attempt failed", server.name, (e && e.message) || e);
+      addLog({ server, ip: server.ip, status: "fail", url: target });
+      if (e && e.session) session = null;
+      else dead.add(server.id);
+      showPool();
+    }
+  }
+  throw lastErr || new Error("Request failed");
+}
+
+const fmtSize = (n) => n < 1024 ? n + " B" : n < 1048576 ? (n / 1024).toFixed(1) + " KB" : (n / 1048576).toFixed(2) + " MB";
+const results = [];
+function addLog(row) {
+  const tr = document.createElement("tr");
+  const ok = typeof row.status === "number" && row.status < 400;
+  const cells = [new Date().toLocaleTimeString(), row.server.name, row.ip, String(row.status), row.url];
+  cells.forEach((v, i) => {
+    const td = document.createElement("td");
+    td.textContent = v;
+    if (i === 3) td.className = ok ? "ok" : "no";
+    if (i === 4) td.className = (td.className + " hide-sm").trim();
+    tr.appendChild(td);
+  });
+  if (row.body !== undefined) {
+    tr.className = "click";
+    tr.addEventListener("click", () => show(row));
+  }
+  $("log").prepend(tr);
+}
+function show(res) {
+  $("result").classList.add("show");
+  $("m-server").textContent = res.server.name + " #" + res.server.id;
+  $("m-ip").textContent = res.ip;
+  $("m-status").textContent = String(res.status);
+  $("m-type").textContent = (res.headers.get("content-type") || "").split(";")[0] || "unknown";
+  $("m-size").textContent = fmtSize(new Blob([res.body]).size);
+  $("m-time").textContent = res.ms + " ms";
+  $("source").textContent = res.body.length > 2000000 ? res.body.slice(0, 2000000) + "\n…" : res.body;
+  const lines = [];
+  res.headers.forEach((v, k) => lines.push(k + ": " + v));
+  $("headers").textContent = "GET " + res.url + "\n\n" + lines.join("\n");
+  const type = res.headers.get("content-type") || "";
+  $("preview").srcdoc = /html/i.test(type) || /^\s*</.test(res.body) ? res.body : "<pre style=\"white-space:pre-wrap;word-break:break-all;font:12px monospace;margin:12px\">" + res.body.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]) + "</pre>";
+}
+
+document.querySelectorAll(".tabs [data-tab]").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs [data-tab]").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll("[data-view]").forEach((v) => v.classList.toggle("on", v.dataset.view === b.dataset.tab));
+}));
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("source").textContent); say("Source copied"); } catch { say("Copy failed", true); }
+});
+$("switch").addEventListener("click", async () => {
+  busy(true);
+  try { await rotateProxy(log, say); say("Wisp switched"); } catch (e) { say((e && e.message) || String(e), true); }
+  busy(false);
+});
+$("reset").addEventListener("click", () => { session = null; lastId = null; showPool(); say("Next fetch opens a new session"); });
+$("go").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const target = normalize($("url").value);
+  if (!target) { say("Enter a valid http or https url", true); return; }
+  $("url").value = target;
+  busy(true);
+  const t0 = performance.now();
+  try {
+    const res = await fetchVia(target);
+    res.ms = Math.round(performance.now() - t0);
+    results.push(res);
+    addLog(res);
+    show(res);
+    say("Done via " + res.server.name + " (" + res.ip + ")");
+  } catch (e) {
+    say((e && e.message) || String(e), true);
+  }
+  busy(false);
+});
+
+(async () => {
+  busy(true);
+  try { await getProxy({ log, say }); say("Ready"); }
+  catch (e) { say((e && e.message) || String(e), true); }
+  busy(false);
+})();
+</script>
+</body>
+</html>
