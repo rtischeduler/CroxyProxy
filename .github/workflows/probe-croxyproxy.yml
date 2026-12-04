@@ -1,0 +1,33 @@
+name: probe-croxyproxy
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Url to send through croxyproxy
+        required: true
+        default: https://example.com/
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: probe
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          rm -rf Probe
+          node .github/scripts/probe.mjs Probe "$TARGET"
+      - name: commit results
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A Probe
+          git commit -m "probe croxyproxy" || echo "nothing to commit"
+          git pull --rebase origin ${{ github.ref_name }} || true
+          git push origin HEAD:${{ github.ref_name }}
